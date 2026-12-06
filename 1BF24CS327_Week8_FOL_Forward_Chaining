@@ -1,0 +1,123 @@
+def is_variable(x):
+    return isinstance(x, str) and x.startswith('?')
+def substitute(term, subst):
+    while is_variable(term) and term in subst:
+        term = subst[term]
+    return term
+def unify(x, y, subst):
+    x = substitute(x, subst)
+    y = substitute(y, subst)
+    if x == y:
+        return subst
+    if is_variable(x):
+        subst[x] = y
+        return subst
+    if is_variable(y):
+        subst[y] = x
+        return subst
+    return None
+def match_premises(premises, facts, subst=None):
+    if subst is None:
+        subst = {}
+    if not premises:
+        yield subst
+        return
+    first = premises[0]
+    for fact in facts:
+        if first[0] != fact[0]:
+            continue
+        if len(first[1]) != len(fact[1]):
+            continue
+        new_subst = subst.copy()
+        for a, b in zip(first[1], fact[1]):
+            new_subst = unify(a, b, new_subst)
+            if new_subst is None:
+                break
+        if new_subst is not None:
+            yield from match_premises(
+                premises[1:], facts, new_subst
+            )
+def apply_substitution(predicate, subst):
+    return (
+        predicate[0],
+        tuple(substitute(x, subst)
+              for x in predicate[1])
+    )
+def forward_chaining(KB, rules, query):
+    print("\nInitial Knowledge Base:")
+    for fact in KB:
+        print(fact)
+    iteration = 1
+    while True:
+        new = []
+        print("\nIteration:", iteration)
+        for premises, conclusion in rules:
+            for subst in match_premises(premises, KB):
+                result = apply_substitution(
+                    conclusion, subst
+                )
+                if result not in KB and result not in new:
+                    new.append(result)
+                    print("Inferred:", result)
+                    print("Substitution:", subst)
+                    if unify_query(result, query):
+                        print("\nQuery Proved!")
+                        return True
+        if not new:
+            print("\nNo new facts can be inferred.")
+            return False
+        KB.extend(new)
+        iteration += 1
+def unify_query(fact, query):
+    if fact[0] != query[0]:
+        return False
+    if len(fact[1]) != len(query[1]):
+        return False
+    subst = {}
+    for a, b in zip(fact[1], query[1]):
+        subst = unify(a, b, subst)
+        if subst is None:
+            return False
+    return True
+print("FIRST ORDER LOGIC - FORWARD CHAINING")
+print("------------------------------------")
+KB = [
+    ("American", ("Robert",)),
+    ("Owns", ("A", "T1")),
+    ("Missile", ("T1",)),
+    ("Enemy", ("A", "America"))
+]
+rules = [
+    (
+        [("Missile", ("?x",))],
+        ("Weapon", ("?x",))
+    ),
+    (
+        [("Enemy", ("?x", "America"))],
+        ("Hostile", ("?x",))
+    ),
+    (
+        [
+            ("Missile", ("?x",)),
+            ("Owns", ("A", "?x"))
+        ],
+        ("Sells", ("Robert", "?x", "A"))
+    ),
+    (
+        [
+            ("American", ("?p",)),
+            ("Weapon", ("?q",)),
+            ("Sells", ("?p", "?q", "?r")),
+            ("Hostile", ("?r",))
+        ],
+        ("Criminal", ("?p",))
+    )
+]
+query = ("Criminal", ("Robert",))
+print("\nGoal:", query)
+result = forward_chaining(KB, rules, query)
+if result:
+    print("\nRobert is a Criminal.")
+    print("Hence, the query is proved.")
+else:
+    print("\nQuery cannot be proved.")
