@@ -1,0 +1,93 @@
+
+import random
+import math
+
+# Calculate the number of attacking pairs
+def calculate_cost(state):
+    cost = 0
+
+    for i in range(8):
+        for j in range(i + 1, 8):
+
+            if (state[i] == state[j] or
+                abs(state[i] - state[j]) == abs(i - j)):
+                cost += 1
+
+    return cost
+
+
+# Generate a random neighbour
+def random_neighbour(state):
+    next_state = state.copy()
+
+    col = random.randint(0, 7)
+    row = random.randint(0, 7)
+
+    while row == next_state[col]:
+        row = random.randint(0, 7)
+
+    next_state[col] = row
+
+    return next_state
+
+
+# Simulated Annealing
+def simulated_annealing(initial_state):
+
+    current = initial_state.copy()
+    T = 100
+
+    while T > 0.001:
+
+        if calculate_cost(current) == 0:
+            return current
+
+        next_state = random_neighbour(current)
+
+        delta_E = (calculate_cost(current) -
+                   calculate_cost(next_state))
+
+        if delta_E > 0:
+            current = next_state
+
+        else:
+            probability = math.exp(delta_E / T)
+
+            if random.random() < probability:
+                current = next_state
+
+        # Gradually decrease temperature
+        T = T * 0.995
+
+    return current
+
+
+# Main Program with Random Restart
+def solve_8_queens():
+
+    attempts = 100
+
+    for attempt in range(1, attempts + 1):
+
+        initial_state = [random.randint(0, 7)
+                         for _ in range(8)]
+
+        print("\nAttempt:", attempt)
+        print("Initial State:", initial_state)
+        print("Initial Cost:", calculate_cost(initial_state))
+
+        solution = simulated_annealing(initial_state)
+
+        print("Final State:", solution)
+        print("Final Cost:", calculate_cost(solution))
+
+        if calculate_cost(solution) == 0:
+            print("\n8-Queens Solution Found!")
+            return solution
+
+    print("\nSolution not found after maximum attempts.")
+    return None
+
+
+# Execute the program
+solution = solve_8_queens()
