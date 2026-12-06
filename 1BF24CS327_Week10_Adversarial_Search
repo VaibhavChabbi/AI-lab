@@ -1,0 +1,47 @@
+def max_value(node, alpha, beta, path):
+    if isinstance(node, int):
+        print("Visited Leaf:", node)
+        return node
+    v = float('-inf')
+    for i, child in enumerate(node):
+        v = max(v, min_value(
+            child, alpha, beta, path + [i]
+        ))
+        if v >= beta:
+            print("Pruned at MAX node:", path)
+            break
+        alpha = max(alpha, v)
+    return v
+def min_value(node, alpha, beta, path):
+    if isinstance(node, int):
+        print("Visited Leaf:", node)
+        return node
+    v = float('inf')
+    for i, child in enumerate(node):
+        v = min(v, max_value(
+            child, alpha, beta, path + [i]
+        ))
+        if v <= alpha:
+            print("Pruned at MIN node:", path)
+            break
+        beta = min(beta, v)
+    return v
+def alpha_beta_search(tree):
+    print("ALPHA-BETA PRUNING")
+    print("------------------")
+    alpha = float('-inf')
+    beta = float('inf')
+    result = max_value(tree, alpha, beta, [])
+    print("\nOptimal Value of Root Node:", result)
+    return result
+tree = [
+    [
+        [10, 9],
+        [14, 18]
+    ],
+    [
+        [5, 4],
+        [50, 3]
+    ]
+]
+alpha_beta_search(tree)
