@@ -1,0 +1,55 @@
+import itertools
+def calculate_cost(state):
+    cost = 0
+    n = len(state)
+    for i in range(n):
+        for j in range(i + 1, n):
+            # Check same row or diagonal attack
+            if state[i] == state[j] or abs(state[i] - state[j]) == abs(i - j):
+                cost += 1
+    return cost
+def generate_neighbours(state):
+    neighbours = []
+    for i, j in itertools.combinations(range(len(state)), 2):
+        new_state = state.copy()
+        new_state[i], new_state[j] = new_state[j], new_state[i]
+        neighbours.append((new_state, (i, j)))
+    return neighbours
+# Hill Climbing Algorithm
+def hill_climbing(initial_state):
+    current = initial_state.copy()
+    step = 1
+    while True:
+        current_cost = calculate_cost(current)
+        print("\nStep:", step)
+        print("Current State:", current)
+        print("Current Cost:", current_cost)
+        if current_cost == 0:
+            print("Goal State Reached!")
+            return current
+        neighbours = generate_neighbours(current)
+        print("\nNeighbour States:")
+        best_state = None
+        best_cost = float('inf')
+        best_pair = None
+        for neighbour, pair in neighbours:
+            neighbour_cost = calculate_cost(neighbour)
+            print("Swap", pair, ":", neighbour,
+                  "Cost =", neighbour_cost)
+            if neighbour_cost < best_cost:
+                best_cost = neighbour_cost
+                best_state = neighbour
+                best_pair = pair
+        if best_cost >= current_cost:
+            print("\nNo better neighbour found.")
+            print("Algorithm terminated at local minimum.")
+            return current
+        print("\nSelected Swap:", best_pair)
+        print("Next State:", best_state)
+        current = best_state
+        step += 1
+initial_state = [3, 1, 2, 0]
+print("Initial State:", initial_state)
+solution = hill_climbing(initial_state)
+print("\nFinal Solution:", solution)
+print("Final Cost:", calculate_cost(solution))
