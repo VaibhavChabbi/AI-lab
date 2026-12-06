@@ -1,0 +1,73 @@
+variables = {'x', 'y', 'z', 'X', 'Y', 'Z'}
+def is_variable(term):
+    return isinstance(term, str) and term in variables
+def apply_substitution(term, subst):
+    if isinstance(term, str):
+        while term in subst:
+            term = subst[term]
+        return term
+    symbol, arguments = term
+    return (symbol, [apply_substitution(arg, subst)
+                     for arg in arguments])
+def occurs(variable, term, subst):
+    term = apply_substitution(term, subst)
+    if variable == term:
+        return True
+    if isinstance(term, tuple):
+        return any(occurs(variable, arg, subst)
+                   for arg in term[1])
+    return False
+def unify_terms(t1, t2, subst):
+    t1 = apply_substitution(t1, subst)
+    t2 = apply_substitution(t2, subst)
+    if t1 == t2:
+        return subst
+    if is_variable(t1):
+        if occurs(t1, t2, subst):
+            return None
+        subst[t1] = t2
+        return subst
+    if is_variable(t2):
+        if occurs(t2, t1, subst):
+            return None
+        subst[t2] = t1
+        return subst
+    if isinstance(t1, tuple) and isinstance(t2, tuple):
+        if t1[0] != t2[0]:
+            return None
+        if len(t1[1]) != len(t2[1]):
+            return None
+        for a, b in zip(t1[1], t2[1]):
+            subst = unify_terms(a, b, subst)
+            if subst is None:
+                return None
+        return subst
+    return None
+def unify(expr1, expr2):
+    if expr1[0] != expr2[0]:
+        return "FAILURE"
+    if len(expr1[1]) != len(expr2[1]):
+        return "FAILURE"
+    subst = {}
+    for a, b in zip(expr1[1], expr2[1]):
+        subst = unify_terms(a, b, subst)
+        if subst is None:
+            return "FAILURE"
+    if not subst:
+        return "NIL"
+    return subst
+print("FIRST ORDER LOGIC - UNIFICATION")
+expr1 = ("Eats", ["x", "Apple"])
+expr2 = ("Eats", ["Riya", "y"])
+print("\nExpression 1:", expr1)
+print("Expression 2:", expr2)
+result = unify(expr1, expr2)
+print("\nUnification Result:")
+if result == "FAILURE":
+    print("FAILURE")
+elif result == "NIL":
+    print("Expressions are already identical (NIL)")
+else:
+    print("Substitution Set:", result)
+    print("Unified Expression:",
+          apply_substitution(expr1, result))
