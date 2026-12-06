@@ -1,1 +1,115 @@
-
+def is_variable(term):
+    return term.islower() and len(term) == 1
+def substitute(term, subst):
+    while term in subst:
+        term = subst[term]
+    return term
+def unify(x, y, subst):
+    x = substitute(x, subst)
+    y = substitute(y, subst)
+    if x == y:
+        return subst
+    if is_variable(x):
+        subst[x] = y
+        return subst
+    if is_variable(y):
+        subst[y] = x
+        return subst
+    return None
+def apply_substitution(literal, subst):
+    predicate, args, negation = literal
+    new_args = [substitute(arg, subst) for arg in args]
+    return (predicate, new_args, negation)
+def resolve(clause1, clause2):
+    for lit1 in clause1:
+        for lit2 in clause2:
+            if (lit1[0] == lit2[0] and
+                lit1[2] != lit2[2]):
+                if len(lit1[1]) != len(lit2[1]):
+                    continue
+                subst = {}
+                for a, b in zip(lit1[1], lit2[1]):
+                    subst = unify(a, b, subst)
+                    if subst is None:
+                        break
+                if subst is not None:
+                    remaining = [
+                        apply_substitution(l, subst)
+                        for l in clause1 if l != lit1
+                    ]
+                    remaining += [
+                        apply_substitution(l, subst)
+                        for l in clause2 if l != lit2
+                    ]
+                    return remaining, subst
+    return None, None
+def display(clause):
+    if not clause:
+        return "{}"
+    result = []
+    for predicate, args, negation in clause:
+        text = predicate + "(" + ", ".join(args) + ")"
+        if negation:
+            text = "~" + text
+        result.append(text)
+    return " OR ".join(result)
+def resolution():
+    print("FIRST ORDER LOGIC - RESOLUTION")
+    print("--------------------------------")
+    C1 = [
+        ('likes', ['John', 'Peanuts'], True)
+    ]
+    C2 = [
+        ('food', ['x'], True),
+        ('likes', ['John', 'x'], False)
+    ]
+    C3 = [
+        ('eats', ['y', 'z'], True),
+        ('killed', ['y'], False),
+        ('food', ['z'], False)
+    ]
+    C4 = [
+        ('eats', ['Anil', 'Peanuts'], False)
+    ]
+    C5 = [
+        ('alive', ['k'], True),
+        ('killed', ['k'], True)
+    ]
+    C6 = [
+        ('alive', ['Anil'], False)
+    ]
+    print("\nKnowledge Base and Negated Goal:")
+    print("C1:", display(C1))
+    print("C2:", display(C2))
+    print("C3:", display(C3))
+    print("C4:", display(C4))
+    print("C5:", display(C5))
+    print("C6:", display(C6))
+    print("\nResolution Steps:")
+    R1, S1 = resolve(C1, C2)
+    print("\nStep 1: Resolve C1 and C2")
+    print("Substitution:", S1)
+    print("Resolvent:", display(R1))
+    R2, S2 = resolve(R1, C3)
+    print("\nStep 2: Resolve R1 and C3")
+    print("Substitution:", S2)
+    print("Resolvent:", display(R2))
+    R3, S3 = resolve(R2, C4)
+    print("\nStep 3: Resolve R2 and C4")
+    print("Substitution:", S3)
+    print("Resolvent:", display(R3))
+    R4, S4 = resolve(R3, C5)
+    print("\nStep 4: Resolve R3 and C5")
+    print("Substitution:", S4)
+    print("Resolvent:", display(R4))
+    R5, S5 = resolve(R4, C6)
+    print("\nStep 5: Resolve R4 and C6")
+    print("Substitution:", S5)
+    print("Resolvent:", display(R5))
+    if R5 == []:
+        print("\nEmpty Clause {} obtained.")
+        print("Contradiction found!")
+        print("Hence, John likes Peanuts is PROVED.")
+    else:
+        print("\nResolution failed.")
+resolution()
