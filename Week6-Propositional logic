@@ -1,0 +1,57 @@
+import ast
+def pl_true(sentence, model):
+    tree = ast.parse(sentence, mode="eval")
+    def evaluate(node):
+        if isinstance(node, ast.Expression):
+            return evaluate(node.body)
+        elif isinstance(node, ast.Name):
+            return model[node.id]
+        elif isinstance(node, ast.Constant):
+            return node.value
+        elif isinstance(node, ast.BoolOp):
+            if isinstance(node.op, ast.And):
+                return all(evaluate(v) for v in node.values)
+            elif isinstance(node.op, ast.Or):
+                return any(evaluate(v) for v in node.values)
+        elif isinstance(node, ast.UnaryOp):
+            if isinstance(node.op, ast.Not):
+                return not evaluate(node.operand)
+        else:
+            raise ValueError("Unsupported expression")
+    return evaluate(tree)
+def get_symbols(sentence):
+    tree = ast.parse(sentence, mode="eval")
+    return {
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name)
+    }
+def tt_entails(KB, alpha):
+    symbols = list(get_symbols(KB) | get_symbols(alpha))
+    print("Proposition symbols:", symbols)
+    return tt_check_all(KB, alpha, symbols, {})
+def tt_check_all(KB, alpha, symbols, model):
+    if not symbols:
+        if pl_true(KB, model):
+            return pl_true(alpha, model)
+        else:
+            return True
+    else:
+        P = symbols[0]
+        rest = symbols[1:]
+        result_true = tt_check_all(
+            KB, alpha, rest, {**model, P: True}
+        )
+        result_false = tt_check_all(
+            KB, alpha, rest, {**model, P: False}
+        )
+        return result_true and result_false
+KB = "P and (not P or Q)"
+alpha = "Q"
+result = tt_entails(KB, alpha)
+print("Knowledge Base:", KB)
+print("Query:", alpha)
+if result:
+    print("KB entails alpha: TRUE")
+else:
+    print("KB entails alpha: FALSE")
